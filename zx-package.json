@@ -1,7 +1,7 @@
 {
   "format": 1,
   "name": "ziran/websocket",
-  "description": "Generic Tao websocket module for portable ZX applications.",
+  "description": "Non-blocking WebSocket client.",
   "entries": {
     "websocket": {
       "source": "websocket.ts",

@@ -1,6 +1,6 @@
 # WebSocket
 
-Non-blocking WebSocket client for portable ZX programs. Import from
+Non-blocking WebSocket client. Import from
 `ziran/websocket/websocket`. Like the HTTP client, calls return immediately:
 `poll` drains text and binary messages that arrived since the last call.
 
