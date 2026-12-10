@@ -1,0 +1,87 @@
+{
+  "format": 1,
+  "module": "ziran/websocket",
+  "audit_kind": "source-review",
+  "reviewer": "Codex-assisted internal review",
+  "reviewed_at": "2026-12-10",
+  "source_commit": "983d1c0430298285a942d7f2cc74e3c3fc62d884",
+  "source_files": {
+    "web.ts": "d607b87832f28b9596755e037e25f251aa0d0856da7ed8463458addfe0468fdd",
+    "websocket.c": "39af9508a2f4baadf7c4e4d47df733d72ecc9d7659ea08e5b7077cd772a1b9a7",
+    "websocket.ts": "14570dba94f6f2b8a57751d8bd8f262af6ed9ce1e365a8bf92d26e910b25ecd9",
+    "service.json": "db7a1f806e684ed28bd1bb6253323e289aa133b16159c1e2c520a62b10dbd94e",
+    "zx-package.json": "48f6f1b568de6a07e341bb41707ebd32a32f37c9b6d6fd45a0495954cc43ac22"
+  },
+  "status": "reviewed-with-findings",
+  "findings": [
+    {
+      "id": "WS-1",
+      "severity": "low",
+      "status": "accepted",
+      "title": "TLS verification is delegated to libcurl defaults with no pinning",
+      "files": [
+        "websocket.c"
+      ],
+      "evidence": "The module never touches CURLOPT_SSL_* options, so wss:// connections keep libcurl's default certificate and hostname verification. The browser provider uses the WebSocket constructor, which always verifies. Certificate authority trust, protocol and cipher selection are platform-owned.",
+      "recommendation": "Keep the default-on posture; do not add opt-out knobs."
+    },
+    {
+      "id": "WS-2",
+      "severity": "low",
+      "status": "accepted",
+      "title": "Custom handshake headers diverge between providers",
+      "files": [
+        "websocket.c",
+        "web.ts"
+      ],
+      "evidence": "The native provider validates and forwards caller headers but rejects transport-owned ones (host, content-length, connection, upgrade, transfer-encoding, sec-websocket*) and URLs containing credentials, '?' in the authority or fragments. The browser provider cannot set handshake headers at all and maps the headers array to WebSocket subprotocols only. Callers relying on arbitrary handshake headers get them on native and silently as subprotocols on web.",
+      "recommendation": "Documented provider difference; keep requiring portable callers to use subprotocols only."
+    },
+    {
+      "id": "WS-3",
+      "severity": "low",
+      "status": "accepted",
+      "title": "The close handshake deadline uses the wall clock",
+      "files": [
+        "websocket.c"
+      ],
+      "evidence": "ws_poll reaps a socket whose close frame was sent when time(NULL) passes close_at (5 seconds). A system clock jump can shorten or extend that window by the jump amount; the worst case is one stuck socket reaped early or lingering 5 extra seconds. Monotonic clocks are unavailable through the module's time.h-only include set on every supported platform.",
+      "recommendation": "Accepted; bounded, non-security-critical."
+    },
+    {
+      "id": "WS-4",
+      "severity": "low",
+      "status": "open",
+      "title": "No standing test suite ships with the module",
+      "files": [
+        "websocket.c",
+        "web.ts"
+      ],
+      "evidence": "The evidence for this audit is the 14/14 temporary harness (connect/open/send-text/send-binary/echo/fragmented-receive/close-code matrix against a local echo server plus browser provider checks) run from /var/tmp and deleted after the review.",
+      "recommendation": "Keep the harness reproducible if libcurl WebSocket behavior changes; re-run against a real server before relying on new frame paths."
+    }
+  ],
+  "limitations": [
+    "Review covers this module's maintained source only; tests are supplementary evidence, not audited security source.",
+    "libcurl's WebSocket implementation (curl_ws_send/curl_ws_recv, CONNECT_ONLY 2L) and browser WebSocket stacks were not line-audited; behavior is pinned at this module's boundary.",
+    "TLS certificate verification, protocol version and cipher negotiation, and any post-quantum key exchange support are provider-owned and were not verified beyond boundary behavior.",
+    "No side-channel, timing, fuzzing or penetration testing was performed; the owner scoped this audit to source review with safe boundary coverage."
+  ],
+  "references": [
+    {
+      "title": "RFC 6455 (The WebSocket Protocol): framing, masking, close status codes, UTF-8 validity",
+      "url": "https://www.rfc-editor.org/rfc/rfc6455",
+      "accessed_at": "2026-12-10"
+    },
+    {
+      "title": "libcurl WebSocket API (curl_ws_send, curl_ws_recv, CURLOPT_CONNECT_ONLY 2L; behavior verified at the module boundary with curl 8.14.1 headers)",
+      "url": "https://curl.se/libcurl/c/libcurl-ws.html",
+      "accessed_at": "2026-12-10"
+    }
+  ],
+  "quantum": {
+    "classification": "not a cryptographic module; transport security is delegated entirely to libcurl and browser TLS stacks",
+    "algorithms": [],
+    "notes": "The module implements connection lifecycle management, frame text/binary transfer and validation; it selects no cipher suites, pins no certificates and performs no cryptography of its own. Whether a wss:// connection uses a post-quantum or hybrid key exchange depends on the host TLS provider, which is neither pinned nor verified here. The mathematical post-quantum assurances recorded for modules/oqs and modules/mldsa44 do not transfer to this transport boundary."
+  }
+}
