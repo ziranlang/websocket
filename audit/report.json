@@ -4,13 +4,13 @@
   "audit_kind": "source-review",
   "reviewer": "Codex-assisted internal review",
   "reviewed_at": "2026-12-10",
-  "source_commit": "983d1c0430298285a942d7f2cc74e3c3fc62d884",
+  "source_commit": "d2107e213a13e1808bb59f5055175f75d3e081e2",
   "source_files": {
     "web.ts": "d607b87832f28b9596755e037e25f251aa0d0856da7ed8463458addfe0468fdd",
     "websocket.c": "39af9508a2f4baadf7c4e4d47df733d72ecc9d7659ea08e5b7077cd772a1b9a7",
-    "websocket.ts": "14570dba94f6f2b8a57751d8bd8f262af6ed9ce1e365a8bf92d26e910b25ecd9",
+    "websocket.ts": "865e28fbd330624f8804fb6a25224308e4b008359544f27fa1478eacadc9d18b",
     "service.json": "db7a1f806e684ed28bd1bb6253323e289aa133b16159c1e2c520a62b10dbd94e",
-    "zx-package.json": "48f6f1b568de6a07e341bb41707ebd32a32f37c9b6d6fd45a0495954cc43ac22"
+    "zx-package.json": "388409e025e421d886fd0c2c892a0763b2e4ae92ff986d3743ce15b1340dc196"
   },
   "status": "reviewed-with-findings",
   "findings": [
