@@ -1,0 +1,5 @@
+{
+  "prepare": "zx_websocket_prepare",
+  "native": {"sources": ["websocket.c"], "packages": ["libcurl"]},
+  "web": "web.ts"
+}
