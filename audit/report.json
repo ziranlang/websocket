@@ -10,7 +10,7 @@
     "websocket.c": "39af9508a2f4baadf7c4e4d47df733d72ecc9d7659ea08e5b7077cd772a1b9a7",
     "websocket.ts": "865e28fbd330624f8804fb6a25224308e4b008359544f27fa1478eacadc9d18b",
     "service.json": "db7a1f806e684ed28bd1bb6253323e289aa133b16159c1e2c520a62b10dbd94e",
-    "zx-package.json": "388409e025e421d886fd0c2c892a0763b2e4ae92ff986d3743ce15b1340dc196"
+    "zx-package.json": "f586602062cb96de9bdae385cb226f752f37695af14bb53936cb64c515b13acb"
   },
   "status": "reviewed-with-findings",
   "findings": [
@@ -83,5 +83,16 @@
     "classification": "not a cryptographic module; transport security is delegated entirely to libcurl and browser TLS stacks",
     "algorithms": [],
     "notes": "The module implements connection lifecycle management, frame text/binary transfer and validation; it selects no cipher suites, pins no certificates and performs no cryptography of its own. Whether a wss:// connection uses a post-quantum or hybrid key exchange depends on the host TLS provider, which is neither pinned nor verified here. The mathematical post-quantum assurances recorded for modules/oqs and modules/mldsa44 do not transfer to this transport boundary."
-  }
+  },
+  "follow_up_reviews": [
+    {
+      "reviewed_at": "2026-12-10",
+      "reviewer": "Claude-assisted internal review",
+      "source_commit": "e4cbfdb17e102f2130f6b848e2a0145b66113b1c",
+      "files": [
+        "zx-package.json"
+      ],
+      "scope": "Compared the manifest with the preceding review. The description is the only changed field. All other reviewed source fingerprints matched."
+    }
+  ]
 }
