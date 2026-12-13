@@ -16,6 +16,8 @@
     "service": "service.json",
     "include": [
       "websocket.c",
+      "android.c",
+      "WebSocket.java",
       "web.ts"
     ]
   }

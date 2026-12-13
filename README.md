@@ -36,11 +36,12 @@ peer's close frame. Pings are answered automatically and server-initiated
 close frames surface through `poll`.
 
 Native hosts implement the protocol with libcurl's connection-only WebSocket
-API; Android builds fail explicitly because the Android runtime does not
-provide this service. Browser builds use the standard `WebSocket` API through
-the module's web host: text frames pass through unchanged and binary frames
-travel as hex-encoded byte arrays. Frame size limits follow the shared HTTP
-rules (8 MiB per frame).
+API. Android hosts implement it in Java over the platform's sockets and TLS,
+with one reader thread per connection. Browser builds use the standard
+`WebSocket` API through the module's web host: text frames pass through
+unchanged and binary frames travel as hex-encoded byte arrays. Frame size
+limits follow the shared HTTP rules (8 MiB per frame).
 
-Nothing here starts threads or background work: all I/O happens inside the
-non-blocking `poll` call from the guest program's own event loop.
+On native and browser hosts nothing starts threads or background work: all
+I/O happens inside the non-blocking `poll` call from the guest program's own
+event loop.

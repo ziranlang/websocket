@@ -1,5 +1,6 @@
 {
   "prepare": "zx_websocket_prepare",
   "native": {"sources": ["websocket.c"], "packages": ["libcurl"]},
+  "android": {"sources": ["android.c"], "java": ["WebSocket.java"], "permissions": ["android.permission.INTERNET"]},
   "web": "web.ts"
 }
