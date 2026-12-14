@@ -1,6 +1,7 @@
 {
   "format": 1,
   "name": "ziran/websocket",
+  "license": "BSD-3-Clause",
   "description": "Non-blocking WebSocket client.",
   "entries": {
     "websocket": {
@@ -20,5 +21,6 @@
       "WebSocket.java",
       "web.ts"
     ]
-  }
+  },
+  "assets": ["LICENSE"]
 }
