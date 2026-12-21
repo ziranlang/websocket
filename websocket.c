@@ -1,5 +1,5 @@
 #include "../host/services.h"
-#include "zx/json.h"
+#include "../json/host.h"
 
 #include <curl/curl.h>
 #include <math.h>
@@ -37,10 +37,20 @@ typedef struct {
   Socket sockets[WS_CONNECTIONS];
 } Websockets;
 
+/* Replies are raw JSON data. A value with no RFC 8259 form is a defect in
+ * this provider: fail with its name instead of dropping it. */
+static ZxValue websocket_wire(ZxRuntime *r, ZxValue data) {
+  ZiranJsonHostResult written = ziran_json_host_write(r, data);
+  if (written.error) {
+    zx_error("websocket JSON data: %s", written.error);
+  }
+  return written.value;
+}
+
 static ZxValue ws_error(ZxRuntime *r, const char *error) {
   ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, "error")};
   ZxValue values[] = {zx_utf8(r, "error"), zx_utf8(r, error)};
-  return zx_json_stringify(r, zx_object(r, keys, values, 2));
+  return websocket_wire(r, zx_object(r, keys, values, 2));
 }
 
 static ZxValue ws_field(ZxRuntime *r, ZxValue value, const char *name) {
@@ -504,7 +514,7 @@ static ZxValue ws_poll(ZxRuntime *r, Websockets *ws, Socket *s) {
   ZxValue keys[] = {zx_utf8(r, "state"), zx_utf8(r, "messages"), zx_utf8(r, "closed")};
   ZxValue values[] = {zx_utf8(r, "events"), zx_array(r, held, (size_t)count),
                       zx_number(closed_code)};
-  reply = zx_json_stringify(r, zx_object(r, keys, values, 3));
+  reply = websocket_wire(r, zx_object(r, keys, values, 3));
   r->roots = guard.parent;
   if (closed_code) {
     ws_clear(ws, s);
@@ -600,11 +610,11 @@ static ZxValue call(ZxRuntime *r, void *state, ZxValue request) {
   if (request.type != ZX_STRING || request.heap->length > 8388608) {
     return ws_error(r, "request");
   }
-  ZxValue parsed = zx_json_parse(r, request, 1);
-  if (!zx_truth(ws_field(r, parsed, "ok"))) {
+  ZiranJsonHostResult parsed = ziran_json_host_read(r, request);
+  if (parsed.error) {
     return ws_error(r, "request");
   }
-  ZxValue value = ws_field(r, parsed, "value");
+  ZxValue value = parsed.value;
   char *op = ws_text(r, ws_field(r, value, "op"), 16);
   if (!op) {
     return ws_error(r, "request");
