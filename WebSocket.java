@@ -27,6 +27,7 @@ public final class WebSocket {
     private static final String HEX = "0123456789abcdef";
     private static final int CAPACITY = 8;
     private static final int CONNECT_MILLISECONDS = 15000;
+    private static final int LAN_CONNECT_MILLISECONDS = 10000;
     private static final int CLOSE_MILLISECONDS = 5000;
     private static final int MAX_MESSAGE_BYTES = 8 << 20;
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -98,8 +99,11 @@ public final class WebSocket {
         Connection c = new Connection(id);
         connections.put(id, c);
         JSONArray headers = q.optJSONArray("headers");
-        Thread reader = new Thread(
-            () -> run(c, uri, scheme.equals("wss"), headers), "ziran-websocket");
+        boolean lanOnly = q.optBoolean("lanOnly", false);
+        Thread reader =
+            new Thread(()
+                           -> run(c, uri, scheme.equals("wss"), lanOnly, headers),
+                "ziran-websocket");
         reader.setDaemon(true);
         reader.start();
         return new JSONObject().put("state", "started").put("id", id).toString();
@@ -170,14 +174,16 @@ public final class WebSocket {
         return new JSONObject().put("state", "closed").toString();
     }
 
-    private void run(Connection c, URI uri, boolean secure, JSONArray headers) {
+    private void run(
+        Connection c, URI uri, boolean secure, boolean lanOnly, JSONArray headers) {
         InputStream input;
         try {
             int port = uri.getPort() > 0 ? uri.getPort() : secure ? 443 : 80;
-            Socket socket =
-                secure ? SSLSocketFactory.getDefault().createSocket() : new Socket();
-            socket.connect(
-                new InetSocketAddress(uri.getHost(), port), CONNECT_MILLISECONDS);
+            Socket socket = secure ? SSLSocketFactory.getDefault().createSocket()
+                : lanOnly          ? new Socket(java.net.Proxy.NO_PROXY)
+                                   : new Socket();
+            socket.connect(new InetSocketAddress(uri.getHost(), port),
+                lanOnly ? LAN_CONNECT_MILLISECONDS : CONNECT_MILLISECONDS);
             socket.setTcpNoDelay(true);
             input = socket.getInputStream();
             OutputStream output = socket.getOutputStream();

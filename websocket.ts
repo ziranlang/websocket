@@ -117,9 +117,45 @@ function invoke(request: string): Result {
   return { state: "error", error: "protocol" };
 }
 
+/** `lanOnly` connects without a proxy, only to `ws://ADDRESS:PORT` where the
+ * address is a private IPv4 address in dotted form. */
 export interface Options {
   url: string;
   headers?: Header[];
+  lanOnly?: boolean;
+}
+
+function lanUrl(url: string): boolean {
+  const numbers: number[] = [];
+  let at = 5;
+  for (let i = 0; i < 5; i++) {
+    const start = at;
+    let value = 0;
+    while (at < url.length && at < start + 5) {
+      const digit = url.charCodeAt(at) - 48;
+      if (digit < 0 || digit > 9) {
+        break;
+      }
+      value = value * 10 + digit;
+      at++;
+    }
+    if (
+      at === start ||
+      (at > start + 1 && url.charAt(start) === "0") ||
+      value > (i < 4 ? 255 : 65535) ||
+      (i < 4 && url.charAt(at++) !== (i < 3 ? "." : ":"))
+    ) {
+      return false;
+    }
+    numbers.push(value);
+  }
+  const [a, b, , , port] = numbers as [number, number, number, number, number];
+  return (
+    url.slice(0, 5) === "ws://" &&
+    (at === url.length || url.charAt(at) === "/") &&
+    port > 0 &&
+    (a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168))
+  );
 }
 
 function token(text: string, max: number): boolean {
@@ -146,6 +182,8 @@ export function connect(options: Options): Result {
     typeof options.url !== "string" ||
     !(options.url.slice(0, 5) === "ws://" || options.url.slice(0, 6) === "wss://") ||
     options.url.length > 8192 ||
+    (options.lanOnly !== undefined && typeof options.lanOnly !== "boolean") ||
+    (options.lanOnly === true && !lanUrl(options.url)) ||
     (options.headers !== undefined && !Array.isArray(options.headers)) ||
     (options.headers ? options.headers.length > 32 : false)
   ) {
@@ -183,7 +221,8 @@ export function connect(options: Options): Result {
     }
     headers.push({ name: header.name, value: header.value });
   }
-  return invoke(JSON.stringify({ op: "connect", url: options.url, headers }));
+  const lanOnly = options.lanOnly === true;
+  return invoke(JSON.stringify({ op: "connect", url: options.url, headers, lanOnly }));
 }
 
 export function poll(connection: number): Result {

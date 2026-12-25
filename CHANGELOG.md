@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+- Connect to a device on the local network with `lanOnly`, never through a proxy.
+- Receive more than 32 messages between two polls without crashing on native hosts.
+
 - Refuse a libcurl older than 8.11 when building, not when the app starts.
 
 - Read and write service JSON with the raw `ziran/json` host codec instead of

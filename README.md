@@ -35,6 +35,17 @@ binary frame; large sends resume from their written offset across calls.
 peer's close frame. Pings are answered automatically and server-initiated
 close frames surface through `poll`.
 
+Set `lanOnly: true` to reach another device on the local network, such as a
+`lanOnly` listener of `ziran/server`. The URL must then be
+`ws://ADDRESS:PORT`, with an optional path, a private IPv4 address in dotted
+form and an explicit port; anything else is the error `request`. The connection
+never goes through a proxy and gives up after ten seconds if the device does not
+answer. Browsers always apply their own proxy settings, so web builds return the
+error `local_unsupported`. Traffic is not encrypted and the other device is not
+identified: do both in the application. Run
+`python3 modules/websocket/lan.test.py` from the SDK checkout to check this in a
+private network namespace.
+
 Native hosts implement the protocol with libcurl's connection-only WebSocket
 API. Android hosts implement it in Java over the platform's sockets and TLS,
 with one reader thread per connection. Browser builds use the standard

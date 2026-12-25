@@ -57,6 +57,10 @@ export function prepare() {
         ) {
           return JSON.stringify(error("request"));
         }
+        // A browser applies its own proxy settings to every socket.
+        if (q.lanOnly) {
+          return JSON.stringify(error("local_unsupported"));
+        }
         if (sockets.size >= 8) {
           return JSON.stringify(error("busy"));
         }

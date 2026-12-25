@@ -12,6 +12,8 @@
 #define WS_MESSAGE_MAX 8388608
 #define WS_CHUNK 16384
 #define WS_CLOSE_TIMEOUT 5
+#define WS_LAN_CONNECT_TIMEOUT 10L
+#define WS_POLL_MESSAGES 32
 
 typedef struct {
   unsigned flags;
@@ -269,13 +271,14 @@ static long ws_deliver(ZxRuntime *r, Socket *s, const char *data, size_t length,
   return 0;
 }
 
-/* Read frames until curl runs dry. Returns 0 ok, -1 transport failure, and
-   sets closed_code when the peer closed the connection. */
+/* Read frames until curl runs dry or messages is full; the next poll reads the
+   rest. Returns 0 ok, -1 transport failure, and sets closed_code when the peer
+   closed the connection. */
 static int ws_receive(ZxRuntime *r, Websockets *ws, Socket *s, ZxValue messages[],
                       int *count, long *closed_code) {
   (void)ws;
   char chunk[WS_CHUNK];
-  for (;;) {
+  while (*count < WS_POLL_MESSAGES) {
     size_t got = 0;
     const struct curl_ws_frame *frame = NULL;
     CURLcode result = curl_ws_recv(s->easy, chunk, sizeof chunk, &got, &frame);
@@ -314,6 +317,7 @@ static int ws_receive(ZxRuntime *r, Websockets *ws, Socket *s, ZxValue messages[
       s->frame_flags = 0;
     }
   }
+  return 0;
 }
 
 static int ws_perform(Websockets *ws) {
@@ -326,7 +330,8 @@ static int ws_perform(Websockets *ws) {
 
 static ZxValue ws_connect(ZxRuntime *r, Websockets *ws, ZxValue request) {
   ZxValue url_value = ws_field(r, request, "url"),
-          headers = ws_field(r, request, "headers");
+          headers = ws_field(r, request, "headers"),
+          lan_only = ws_field(r, request, "lanOnly");
   char *url = ws_text(r, url_value, 8192);
   if (!url || (strncmp(url, "ws://", 5) && strncmp(url, "wss://", 6))) {
     free(url);
@@ -433,6 +438,12 @@ static ZxValue ws_connect(ZxRuntime *r, Websockets *ws, ZxValue request) {
   }
   curl_easy_setopt(easy, CURLOPT_URL, url);
   curl_easy_setopt(easy, CURLOPT_CONNECT_ONLY, 2L);
+  if (lan_only.type == ZX_BOOLEAN && lan_only.number) {
+    /* Proxy settings of the environment never apply to a local device. */
+    curl_easy_setopt(easy, CURLOPT_PROXY, "");
+    curl_easy_setopt(easy, CURLOPT_NOPROXY, "*");
+    curl_easy_setopt(easy, CURLOPT_CONNECTTIMEOUT, WS_LAN_CONNECT_TIMEOUT);
+  }
   if (list) {
     curl_easy_setopt(easy, CURLOPT_HTTPHEADER, list);
   }
@@ -458,8 +469,8 @@ static ZxValue ws_connect(ZxRuntime *r, Websockets *ws, ZxValue request) {
 }
 
 static ZxValue ws_poll(ZxRuntime *r, Websockets *ws, Socket *s) {
-  ZxValue held[32] = {{0}};
-  ZxRoots guard = {r->roots, held, 32};
+  ZxValue held[WS_POLL_MESSAGES] = {{0}};
+  ZxRoots guard = {r->roots, held, WS_POLL_MESSAGES};
   r->roots = &guard;
   int count = 0;
   long closed_code = 0;
