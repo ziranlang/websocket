@@ -1,7 +1,7 @@
 #include "../host/services.h"
 #include "../json/host.h"
 
-#include <curl/curl.h>
+#include "transport.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,7 +12,6 @@
 #define WS_MESSAGE_MAX 8388608
 #define WS_CHUNK 16384
 #define WS_CLOSE_TIMEOUT 5
-#define WS_LAN_CONNECT_TIMEOUT 10L
 #define WS_POLL_MESSAGES 32
 
 typedef struct {
@@ -436,19 +435,10 @@ static ZxValue ws_connect(ZxRuntime *r, Websockets *ws, ZxValue request) {
       return ws_error(r, "network");
     }
   }
-  curl_easy_setopt(easy, CURLOPT_URL, url);
-  curl_easy_setopt(easy, CURLOPT_CONNECT_ONLY, 2L);
-  if (lan_only.type == ZX_BOOLEAN && lan_only.number) {
-    /* Proxy settings of the environment never apply to a local device. */
-    curl_easy_setopt(easy, CURLOPT_PROXY, "");
-    curl_easy_setopt(easy, CURLOPT_NOPROXY, "*");
-    curl_easy_setopt(easy, CURLOPT_CONNECTTIMEOUT, WS_LAN_CONNECT_TIMEOUT);
-  }
-  if (list) {
-    curl_easy_setopt(easy, CURLOPT_HTTPHEADER, list);
-  }
+  CURLcode configured =
+      zx_ws_transport(easy, url, lan_only.type == ZX_BOOLEAN && lan_only.number, list);
   free(url);
-  if (curl_multi_add_handle(ws->multi, easy) != CURLM_OK) {
+  if (configured != CURLE_OK || curl_multi_add_handle(ws->multi, easy) != CURLM_OK) {
     curl_slist_free_all(list);
     curl_easy_cleanup(easy);
     return ws_error(r, "network");

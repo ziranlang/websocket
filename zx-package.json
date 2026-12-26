@@ -18,6 +18,7 @@
   "hosts": {
     "service": "service.json",
     "include": [
+      "transport.h",
       "websocket.c",
       "android.c",
       "WebSocket.java",

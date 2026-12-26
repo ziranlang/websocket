@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Fail a native connection if libcurl cannot apply required WebSocket or proxy settings.
 
 - Connect to a device on the local network with `lanOnly`, never through a proxy.
 - Receive more than 32 messages between two polls without crashing on native hosts.
