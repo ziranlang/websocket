@@ -21,7 +21,7 @@ typedef struct {
 } Pending;
 
 typedef struct {
-  int id, connected, failed, close_sent, close_seen, close_code;
+  int id, opened, connected, failed, close_sent, close_seen, close_code;
   time_t close_at;
   CURL *easy;
   struct curl_slist *headers;
@@ -472,15 +472,17 @@ static ZxValue ws_poll(ZxRuntime *r, Websockets *ws, Socket *s) {
       CURLMsg *message;
       int remaining;
       while ((message = curl_multi_info_read(ws->multi, &remaining))) {
-        if (message->msg != CURLMSG_DONE || message->easy_handle != s->easy) {
-          continue;
-        }
-        if (message->data.result == CURLE_OK) {
-          s->connected = 1;
-        } else {
-          failed = 1;
+        /* Each message comes once, whichever connection it belongs to. */
+        for (int i = 0; message->msg == CURLMSG_DONE && i < WS_CONNECTIONS; i++) {
+          if (ws->sockets[i].easy == message->easy_handle) {
+            ws->sockets[i].opened = message->data.result == CURLE_OK;
+            ws->sockets[i].failed = message->data.result != CURLE_OK;
+            break;
+          }
         }
       }
+      s->connected = s->opened;
+      failed = s->failed;
     }
     if (!failed && !s->connected) {
       r->roots = guard.parent;

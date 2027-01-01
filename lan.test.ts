@@ -89,6 +89,23 @@ export function main(): void {
   }
   check(next === total, "burst complete");
   close(opened.id);
+
+  // The poll of one connection notices that the others opened, too. None may miss it.
+  const several = [0, 1, 2, 3].map(() => connect({ url, lanOnly: true }));
+  for (let i = 0; i < 100; i++) {
+    const first = several[0];
+    serve();
+    check(first.state === "started" && poll(first.id).state !== "error", "the first opens");
+    sleep(2);
+  }
+  for (const one of several.slice(1)) {
+    check(one.state === "started" && poll(one.id).state === "open", "the others open as well");
+  }
+  for (const one of several) {
+    if (one.state === "started") {
+      close(one.id);
+    }
+  }
   server.close(listener.id);
 
   for (const bad of [

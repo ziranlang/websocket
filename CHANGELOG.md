@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Open every connection when several connect at the same time on native hosts. One could wait forever.
 - Fail a native connection if libcurl cannot apply required WebSocket or proxy settings.
 
 - Connect to a device on the local network with `lanOnly`, never through a proxy.
